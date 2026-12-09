@@ -13,6 +13,15 @@ const knowledgeSpace: DenSpace = {
 };
 
 describe('workspaceItems', () => {
+  it('shows and sorts aliased projects by handle', () => {
+    const wandering: DenProject = { id: 'rusty-craftsurvive', name: 'Rusty Wandering', handle: 'rusty-wandering' };
+    const tales: DenSpace = { id: 'rusty-goldbox', name: 'Rusty Goldbox', kind: 'project', handle: 'rusty-tales' };
+    const engine: DenProject = { id: 'rusty-engine', name: 'Rusty Engine' };
+    const items = workspaceItems([wandering, engine], [tales], false);
+    expect(items.map((item) => item.handle)).toEqual([DEN_GLOBAL_PROJECT_ID, 'rusty-engine', 'rusty-tales', 'rusty-wandering']);
+    expect(items.find((item) => item.handle === 'rusty-wandering')?.id).toBe('rusty-craftsurvive');
+  });
+
   it('hides spaces and keeps global and projects while show spaces is disabled', () => {
     const items = workspaceItems([project], [projectScope, personalSpace, knowledgeSpace], false);
     expect(items.map((item) => item.id)).toEqual([DEN_GLOBAL_PROJECT_ID, 'den-web']);

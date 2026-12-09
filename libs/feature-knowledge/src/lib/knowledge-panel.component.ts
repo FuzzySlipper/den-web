@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { LocalTimeComponent, MarkdownViewComponent } from '@den-web/components';
 import type { DenKnowledgeEntrySummary } from '@den-web/protocol';
-import { KNOWLEDGE_STORE, stateValue } from '@den-web/store';
+import { KNOWLEDGE_STORE, stateValue, WORKSPACE_STORE } from '@den-web/store';
 import { knowledgePanelStyles } from './knowledge-panel.styles';
 
 type MobilePane = 'list' | 'detail';
@@ -102,7 +102,7 @@ type MobilePane = 'list' | 'detail';
                       @for (source of entry.source_refs; track source.source_kind + source.source_id) {
                         <article class="source-ref">
                           <strong>{{ source.source_kind }} · {{ source.source_id }}</strong>
-                          @if (source.project_id) { <span class="meta">Project: {{ source.project_id }}</span> }
+                          @if (source.project_id) { <span class="meta">Project: {{ projectHandle(source.project_id) }}</span> }
                           @if (source.note) { <span>{{ source.note }}</span> }
                           @if (source.url) { <a [href]="source.url" target="_blank" rel="noreferrer">{{ source.url }}</a> }
                         </article>
@@ -126,6 +126,12 @@ type MobilePane = 'list' | 'detail';
 })
 export class KnowledgePanelComponent {
   private readonly store = inject(KNOWLEDGE_STORE);
+  private readonly workspace = inject(WORKSPACE_STORE);
+
+  /** Shows a project's handle in place of its id. */
+  protected projectHandle(projectId: string): string {
+    return this.workspace.handleFor(projectId);
+  }
 
   protected readonly entries = this.store.entries;
   protected readonly detail = this.store.detail;

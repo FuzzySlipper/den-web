@@ -276,9 +276,9 @@ import { reviewNotices, workspaceItems, type WorkspaceItem } from './workspace-i
                   [attr.aria-pressed]="item.id === selectedProjectId()"
                   (click)="selectWorkspace(item)"
                 >
-                  <strong>{{ item.name || item.id }}</strong>
+                  <strong>{{ item.name || item.handle }}</strong>
                   <span class="item-line">
-                    <span class="item-id">{{ item.id }}</span>
+                    <span class="item-id" [attr.title]="item.handle === item.id ? null : 'id ' + item.id">{{ item.handle }}</span>
                     <span class="chip">{{ workspaceKind(item) }}</span>
                   </span>
                 </button>

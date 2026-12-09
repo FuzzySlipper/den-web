@@ -1,5 +1,6 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { ClockPort } from '@den-web/platform';
+import { scopeHandle, scopeHandleMap } from '@den-web/domain';
 import { DEN_GLOBAL_PROJECT_ID, type DenProject, type DenResult, type DenSpace } from '@den-web/protocol';
 import { errorState, idleState, loadingState, resultState, stateValue, type AsyncState, unknownStoreError } from './async-state';
 
@@ -22,6 +23,8 @@ export interface WorkspaceStore {
   readonly selectedProjectId: Signal<string | null>;
   readonly selectedSpaceId: Signal<string | null>;
   readonly selectedProject: Signal<DenProject | null>;
+  /** The handle to show for a project or space id; ids without one show as given. */
+  readonly handleFor: (scopeId: string) => string;
   readonly refresh: () => Promise<void>;
   readonly setIncludeArchivedHidden: (enabled: boolean) => void;
   readonly setShowSpaces: (enabled: boolean) => void;
@@ -64,6 +67,8 @@ export function createWorkspaceStore(transport: WorkspaceTransportPort, clock: C
     }
   };
 
+  const handles = computed(() => scopeHandleMap(stateValue(projects()), stateValue(spaces())));
+
   const schedule = (cadenceMs: number): void => {
     timer = clock.setTimeout(() => {
       if (stopped) return;
@@ -79,6 +84,7 @@ export function createWorkspaceStore(transport: WorkspaceTransportPort, clock: C
     selectedProjectId: selectedProjectId.asReadonly(),
     selectedSpaceId: selectedSpaceId.asReadonly(),
     selectedProject: computed(() => stateValue(projects())?.find((project) => project.id === selectedProjectId()) ?? null),
+    handleFor: (scopeId) => scopeHandle(handles(), scopeId),
     refresh,
     setIncludeArchivedHidden: (enabled) => {
       includeArchivedHidden.set(enabled);

@@ -2,6 +2,8 @@ import { DEN_GLOBAL_PROJECT_ID, type DenCrewNotifyTarget, type DenProject, type 
 
 export interface WorkspaceItem {
   readonly id: string;
+  /** Alias shown in place of the id; the id when the scope has none. */
+  readonly handle: string;
   readonly kind: string | undefined;
   readonly name: string | undefined;
   readonly source: 'global' | 'project' | 'space';
@@ -16,6 +18,7 @@ export function workspaceItems(
   const byId = new Map<string, WorkspaceItem>();
   const globalItem: WorkspaceItem = {
     id: DEN_GLOBAL_PROJECT_ID,
+    handle: DEN_GLOBAL_PROJECT_ID,
     kind: 'global',
     name: 'Global',
     source: 'global',
@@ -24,6 +27,7 @@ export function workspaceItems(
   for (const space of spaces) {
     byId.set(space.id, {
       id: space.id,
+      handle: space.handle?.trim() || space.id,
       kind: space.kind,
       name: space.name,
       source: 'space',
@@ -34,6 +38,7 @@ export function workspaceItems(
     if (byId.has(project.id)) continue;
     byId.set(project.id, {
       id: project.id,
+      handle: project.handle?.trim() || project.id,
       kind: project.visibility,
       name: project.name,
       source: 'project',
@@ -42,7 +47,7 @@ export function workspaceItems(
   }
   const items = [
     globalItem,
-    ...[...byId.values()].sort((left, right) => left.id.localeCompare(right.id)),
+    ...[...byId.values()].sort((left, right) => left.handle.localeCompare(right.handle)),
   ];
   return showSpaces ? items : items.filter((item) => !isSpaceItem(item, projects));
 }

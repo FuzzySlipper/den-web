@@ -383,7 +383,7 @@ const importanceOptions = ['required', 'important'] as const;
                 <div>
                   <span class="section-title">Entry</span>
                   <h3>{{ sourceTitle(entry) }}</h3>
-                  <div class="meta">{{ entry.project_id }} -> {{ entry.document_project_id }}/{{ entry.document_slug }}</div>
+                  <div class="meta">{{ projectHandle(entry.project_id) }} -> {{ entry.document_project_id }}/{{ entry.document_slug }}</div>
                 </div>
               </div>
 
@@ -466,6 +466,11 @@ const importanceOptions = ['required', 'important'] as const;
 })
 export class GuidancePanelComponent {
   private readonly workspace = inject(WORKSPACE_STORE);
+
+  /** Shows a project's handle in place of its id; document addresses keep the id. */
+  protected projectHandle(projectId: string | null | undefined): string {
+    return projectId ? this.workspace.handleFor(projectId) : '';
+  }
   private readonly store = inject(GUIDANCE_STORE);
   private loadedProjectId: string | null = null;
 

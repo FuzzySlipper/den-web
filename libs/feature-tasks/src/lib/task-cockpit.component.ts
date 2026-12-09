@@ -799,7 +799,7 @@ const taskListQuietRefreshMs = 15000;
               <button type="button" class="mobile-back" (click)="showTaskList()">Back to tasks</button>
               <div class="detail-head">
                 <h3>#{{ detail.task.id }} {{ detail.task.title || 'Untitled task' }}</h3>
-                <div class="meta">{{ detail.task.project_id || selectedProjectId() }}</div>
+                <div class="meta">{{ projectHandle(detail.task.project_id || selectedProjectId()) }}</div>
               </div>
 
               <div class="tag-strip" style="display: flex; flex-wrap: wrap; gap: 6px;" aria-label="Task tags">
@@ -1265,9 +1265,14 @@ export class TaskCockpitComponent {
     this.mobilePane.set('detail');
   }
 
+  /** Shows a project's handle in place of its id. */
+  protected projectHandle(projectId: string | null | undefined): string {
+    return projectId ? this.workspace.handleFor(projectId) : '';
+  }
+
   protected taskReferenceMeta(task: DenTaskSummary): string {
     const projectId = task.project_id;
-    const projectText = projectId && projectId !== this.selectedProjectId() ? `${projectId} · ` : '';
+    const projectText = projectId && projectId !== this.selectedProjectId() ? `${this.projectHandle(projectId)} · ` : '';
     return `${projectText}${task.status || 'unknown'}`;
   }
 
@@ -1478,8 +1483,9 @@ export class TaskCockpitComponent {
   }
 
   protected threadMessageContext(message: DenMessage): string {
-    const projectId = message.project_id ?? this.selectedProjectId() ?? 'unknown project';
-    return `Task #${message.task_id ?? '?'} · ${projectId} · ${this.messageMeta(message)}`;
+    const projectId = message.project_id ?? this.selectedProjectId();
+    const projectText = projectId ? this.projectHandle(projectId) : 'unknown project';
+    return `Task #${message.task_id ?? '?'} · ${projectText} · ${this.messageMeta(message)}`;
   }
 
   protected messageTitle(message: DenMessage): string {

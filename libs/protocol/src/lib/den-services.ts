@@ -2,6 +2,8 @@ export const DEN_GLOBAL_PROJECT_ID = '_global';
 
 export interface DenProject {
   readonly id: string;
+  /** Alias shown and typed in place of the id; equals the id when none is set. */
+  readonly handle?: string;
   readonly name?: string;
   readonly visibility?: string;
   /** Crew addresses crew-review tells about the project's tasks; absent when none. */
@@ -19,6 +21,8 @@ export interface DenCrewNotifyTarget {
 
 export interface DenSpace {
   readonly id: string;
+  /** Alias shown and typed in place of the id; equals the id when none is set. */
+  readonly handle?: string;
   readonly name?: string;
   readonly kind?: string;
   readonly visibility?: string;
