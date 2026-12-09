@@ -33,6 +33,22 @@ describe('projectResourcesOverview', () => {
     expect(m5?.currentWork[0]?.age).toBe('1m ago');
   });
 
+  it('shows an address and distinguishes loaded, empty and unreachable Lemonade servers', () => {
+    const server = {
+      name: 'Lemonade', kind: 'lemonade', url: 'http://192.168.1.24:13305', resources: [], online: true,
+      running: null, queued: null, jobs: [], error: null, checked_at: generatedAt, stale: false,
+      lemonade: { models: ['one', 'two'] },
+    };
+    const value = state();
+    const loaded = projectResourcesOverview({ ...value, hosts: [host({ address: '192.168.1.24', apps: [server] })] }).hosts[0];
+    expect(loaded?.address).toBe('192.168.1.24');
+    expect(loaded?.lemonades[0]).toMatchObject({ port: '13305', models: ['one', 'two'], online: true });
+    const empty = projectResourcesOverview({ ...value, hosts: [host({ apps: [{ ...server, lemonade: { models: [] } }] })] }).hosts[0];
+    expect(empty?.lemonades[0]?.models).toEqual([]);
+    const offline = projectResourcesOverview({ ...value, hosts: [host({ apps: [{ ...server, online: false, lemonade: null }] })] }).hosts[0];
+    expect(offline?.lemonades[0]?.models).toBeNull();
+  });
+
   it('keeps the last values beside a telemetry error and never calls it quiet', () => {
     const view = projectResourcesOverview(state());
     const nimo = view.hosts[1];

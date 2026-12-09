@@ -8,6 +8,7 @@ import type {
   DenResourcesWorkReport,
   DenResourcesWorkReportResponse,
   DenResourcesWorkUpdate,
+  DenResourcesUnloadResponse,
   DenResult,
 } from '@den-web/protocol';
 import {
@@ -25,6 +26,7 @@ export interface ResourcesTransportPort {
   readonly reportWork: (body: DenResourcesWorkReport) => Promise<DenResult<DenResourcesWorkReportResponse>>;
   readonly updateWork: (workId: string, body?: DenResourcesWorkUpdate) => Promise<DenResult<DenResourcesWork>>;
   readonly saveResource: (body: DenResourceSaveRequest) => Promise<DenResult<DenResource>>;
+  readonly unloadModel: (hostId: string, appName: string, modelName: string) => Promise<DenResult<DenResourcesUnloadResponse>>;
 }
 
 export const RESOURCES_REFRESH_INTERVAL_MS = 10_000;
@@ -45,6 +47,7 @@ export interface ResourcesStore {
   readonly checkIn: (report: DenResourcesWorkReport) => Promise<DenResult<DenResourcesWorkReportResponse>>;
   readonly renew: (workId: string) => Promise<void>;
   readonly checkOut: (workId: string) => Promise<void>;
+  readonly unloadModel: (hostId: string, appName: string, modelName: string) => Promise<DenResult<DenResourcesUnloadResponse>>;
   /** Saves a resource and confirms its lifecycle as `owner`. */
   readonly saveResource: (body: DenResourceSaveRequest, owner: string) => Promise<DenResult<DenResource>>;
   /** Records actual use of a resource today as `owner`. */
@@ -153,6 +156,14 @@ export function createResourcesStore(
     },
     renew: (workId) => updateWork(workId, {}),
     checkOut: (workId) => updateWork(workId, { state: 'completed' }),
+    unloadModel: async (hostId, appName, modelName) => {
+      const result = await transport.unloadModel(hostId, appName, modelName);
+      if (!result.ok) {
+        notice.set(`Unload request for ${modelName} did not complete: ${result.error.message}. Check server status.`);
+        return result;
+      }
+      return afterWrite(result, `Unload completed for ${modelName}. Model status refreshes with the next poll.`);
+    },
     saveResource: async (body, name) => {
       const result = await transport.saveResource({ ...body, confirm: true, owner: name.trim() });
       if (result.ok) remember(name);

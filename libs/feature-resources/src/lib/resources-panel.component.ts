@@ -91,6 +91,7 @@ type ResourcesDialog =
                   <span class="pill tone-{{ host.tone }}" data-testid="resources-host-status">{{ host.statusLabel }}</span>
                 </div>
                 @if (host.role) { <p class="host-role">{{ host.role }}</p> }
+                <p class="host-address" data-testid="resources-host-address">IP · {{ host.address }}</p>
                 <div class="metrics">
                   @for (metric of [host.cpu, host.ram]; track metric.label) {
                     <div class="metric">
@@ -114,7 +115,31 @@ type ResourcesDialog =
                     <span [class]="app.healthy ? 'app-count' : 'offline'" [attr.title]="app.title">{{ app.text }}</span>
                   </div>
                 }
-                @if (host.appsCheckedAge) { <p class="host-note">App queues checked {{ host.appsCheckedAge }}</p> }
+                @for (server of host.lemonades; track server.name) {
+                  <div class="lemonade" data-testid="resources-lemonade">
+                    <div class="app-line"><b>{{ server.name }}</b><span>Port {{ server.port }}</span></div>
+                    @if (!server.online) {
+                      <p class="offline">Status unavailable · model status unknown</p>
+                    } @else if (server.models === null) {
+                      <p class="offline">Model status unknown</p>
+                    } @else if (server.models.length === 0) {
+                      <p>{{ server.stale ? 'Stale · ' : '' }}No model loaded</p>
+                    } @else {
+                      @if (server.stale) { <p class="offline">Stale status · last reported models</p> }
+                      @for (model of server.models; track model) {
+                        <div class="lemonade-model">
+                          <span>{{ model }}</span>
+                          <button type="button" [attr.aria-label]="'Unload ' + model + ' from ' + host.name"
+                            [disabled]="server.stale || busyModel() !== null || isPending(host.id, server.name, model, server.checkedAt)"
+                            (click)="unload(host.id, server.name, model, server.checkedAt)">Unload</button>
+                        </div>
+                        @if (isPending(host.id, server.name, model, server.checkedAt)) { <p class="muted">Waiting for the next status update…</p> }
+                      }
+                    }
+                    @if (server.error) { <p class="offline">{{ server.error }}</p> }
+                  </div>
+                }
+                @if (host.appsCheckedAge) { <p class="host-note">Apps checked {{ host.appsCheckedAge }}</p> }
                 @if (host.nativeJobs.length > 0) {
                   <details class="detail-block">
                     <summary>Inspect {{ host.nativeJobs.length }} native queue job{{ host.nativeJobs.length === 1 ? '' : 's' }}</summary>
@@ -352,6 +377,8 @@ export class ResourcesPanelComponent implements OnInit, OnDestroy {
   protected readonly workScope = signal<'active' | 'all'>('active');
   protected readonly dialog = signal<ResourcesDialog | null>(null);
   protected readonly busyWork = signal<string | null>(null);
+  protected readonly busyModel = signal<string | null>(null);
+  private readonly pendingUnloads = signal<ReadonlyMap<string, string | null>>(new Map());
 
   protected readonly loading = computed(() => this.store.state().kind === 'loading');
   protected readonly error = computed(() => {
@@ -446,6 +473,24 @@ export class ResourcesPanelComponent implements OnInit, OnDestroy {
     this.busyWork.set(workId);
     await this.store.checkOut(workId);
     this.busyWork.set(null);
+  }
+
+  protected isPending(host: string, app: string, model: string, checkedAt: string | null): boolean {
+    const key = JSON.stringify([host, app, model]);
+    return this.pendingUnloads().has(key) && this.pendingUnloads().get(key) === checkedAt;
+  }
+
+  protected async unload(host: string, app: string, model: string, checkedAt: string | null): Promise<void> {
+    const key = JSON.stringify([host, app, model]);
+    this.busyModel.set(key);
+    try {
+      const result = await this.store.unloadModel(host, app, model);
+      if (result.ok) {
+        this.pendingUnloads.update((pending) => new Map(pending).set(key, checkedAt));
+      }
+    } finally {
+      this.busyModel.set(null);
+    }
   }
 
   protected lifecycleTone(lifecycle: string): string {

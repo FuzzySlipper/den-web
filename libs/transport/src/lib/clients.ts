@@ -18,6 +18,7 @@ import type {
   DenResourcesWorkReport,
   DenResourcesWorkReportResponse,
   DenResourcesWorkUpdate,
+  DenResourcesUnloadResponse,
   DenDeliveryIntentRequest,
   DenDiscussion,
   DenDocPublishRequest,
@@ -1177,6 +1178,11 @@ export class ResourcesTransport {
       joinUrl(this.config.servicesApiBase, `/resources/work/${encodeURIComponent(workId)}`),
       { method: 'POST', body },
     );
+  }
+
+  unloadModel(hostId: string, appName: string, modelName: string): Promise<DenResult<DenResourcesUnloadResponse>> {
+    const path = `/resources/hosts/${encodeURIComponent(hostId)}/apps/${encodeURIComponent(appName)}/unload`;
+    return this.http.json(joinUrl(this.config.servicesApiBase, path), { method: 'POST', body: { model_name: modelName } });
   }
 
   saveResource(body: DenResourceSaveRequest): Promise<DenResult<DenResource>> {

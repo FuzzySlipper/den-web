@@ -760,6 +760,7 @@ export interface DenResourcesApp {
   readonly running: number | null;
   readonly queued: number | null;
   readonly jobs: readonly DenResourcesAppJob[];
+  readonly lemonade?: { readonly models: readonly string[]; readonly version?: string } | null;
   readonly error: string | null;
   readonly checked_at: string | null;
   readonly stale: boolean;
@@ -770,6 +771,7 @@ export interface DenResourcesHost {
   readonly name: string;
   readonly role: string;
   readonly access: string;
+  readonly address?: string;
   readonly note: string;
   readonly position: number;
   readonly status: DenResourcesHostStatus;
@@ -882,4 +884,8 @@ export interface DenResourceSaveRequest {
   readonly touch?: boolean;
   readonly confirm?: boolean;
   readonly owner?: string;
+}
+
+export interface DenResourcesUnloadResponse {
+  readonly ok: boolean;
 }

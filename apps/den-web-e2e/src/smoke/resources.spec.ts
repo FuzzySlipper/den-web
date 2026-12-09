@@ -299,3 +299,48 @@ test('the Resources page scrolls to content below the fold', async ({ page }, te
   await expect(ledger).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('resources-scrolled.png') });
 });
+
+
+test('Lemonade displays addresses and named models, and unloads only the selected model', async ({ page }, testInfo) => {
+  await mockResources(page);
+  const checkedAt = secondsAgo(5);
+  let unloaded = false;
+  const requests: unknown[] = [];
+  await page.route('**/api/v1/resources/state**', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ ...snapshot(), hosts: [
+      host({ address: '192.168.1.24', apps: [lemonadeFixture(checkedAt, unloaded ? [] : ['model-a', 'model-b'])] }),
+      host({ id: 'den-nimo', name: 'den-nimo', address: '192.168.1.23', apps: [lemonadeFixture(checkedAt, [])] }),
+      host({ id: 'den-k8', name: 'den-k8', address: '192.168.1.22', apps: [lemonadeFixture(checkedAt, [], false)] }),
+    ] }),
+  }));
+  await page.route('**/api/v1/resources/hosts/*/apps/*/unload', (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.goto('/resources');
+  const m5 = page.getByRole('article', { name: 'den-m5' });
+  await expect(m5.getByTestId('resources-host-address')).toContainText('192.168.1.24');
+  await expect(m5.getByTestId('resources-lemonade')).toContainText('Port 13305');
+  await expect(m5.getByText('model-a')).toBeVisible();
+  await expect(m5.getByText('model-b')).toBeVisible();
+  await expect(page.getByRole('article', { name: 'den-nimo' })).toContainText('No model loaded');
+  await expect(page.getByRole('article', { name: 'den-k8' })).toContainText('model status unknown');
+  await page.screenshot({ path: testInfo.outputPath('lemonade-loaded.png') });
+  await m5.getByRole('button', { name: 'Unload model-a from den-m5' }).click();
+  await expect(m5).toContainText('Waiting for the next status update');
+  await expect(m5.getByRole('button', { name: 'Unload model-a from den-m5' })).toBeDisabled();
+  expect(requests).toEqual([{ model_name: 'model-a' }]);
+  unloaded = true;
+  await page.getByRole('button', { name: 'Refresh resources' }).click();
+  await expect(m5).toContainText('No model loaded');
+  await page.screenshot({ path: testInfo.outputPath('lemonade-unloaded.png') });
+});
+
+function lemonadeFixture(checkedAt: string, models: string[], online = true): Record<string, unknown> {
+  return {
+    name: 'Lemonade', kind: 'lemonade', url: 'http://192.168.1.24:13305', resources: [],
+    online, stale: false, running: null, queued: null, jobs: [], checked_at: checkedAt,
+    error: online ? null : 'connection refused', lemonade: online ? { models } : null,
+  };
+}

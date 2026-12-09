@@ -127,6 +127,10 @@ export const resourcesPanelStyles = `
     text-transform: uppercase;
   }
 
+  .host-address { color: var(--den-muted); font-size: var(--den-font-size-sm); }
+  .lemonade { border-top: 1px solid var(--den-border); display: grid; gap: 6px; padding-top: 8px; }
+  .lemonade-model { align-items: center; display: flex; gap: 8px; justify-content: space-between; overflow-wrap: anywhere; }
+
   .connection.live { color: var(--den-accent); }
   .connection.lost { color: var(--den-danger); }
 

@@ -81,6 +81,27 @@ describe('ResourcesStore', () => {
     expect(store.notice()).toBe('Actual use recorded for today.');
   });
 
+  it('reports unload failures and refreshes after success', async () => {
+    let reads = 0;
+    const calls: string[][] = [];
+    const store = createResourcesStore(transport({
+      state: async () => { reads += 1; return { ok: true, value: snapshot }; },
+      unloadModel: async (host, app, model) => {
+        calls.push([host, app, model]);
+        return model === 'broken'
+          ? { ok: false, error: { kind: 'network', message: 'unavailable' } }
+          : { ok: true, value: { ok: true } };
+      },
+    }), fakeClock().clock, memoryStorage());
+    await store.unloadModel('den-m5', 'Lemonade', 'broken');
+    expect(store.notice()).toContain('Unload request for broken did not complete: unavailable');
+    expect(reads).toBe(0);
+    await store.unloadModel('den-m5', 'Lemonade', 'model-a');
+    expect(store.notice()).toContain('Unload completed for model-a');
+    expect(reads).toBe(1);
+    expect(calls).toEqual([['den-m5', 'Lemonade', 'broken'], ['den-m5', 'Lemonade', 'model-a']]);
+  });
+
   it('renews with an empty body, checks out as completed, and reports failures', async () => {
     const calls: unknown[] = [];
     const store = createResourcesStore(transport({
@@ -111,6 +132,7 @@ function transport(overrides: Partial<ResourcesTransportPort>): ResourcesTranspo
     reportWork: async () => ({ ok: true, value: work() }),
     updateWork: async () => ({ ok: true, value: work() }),
     saveResource: async () => ({ ok: true, value: {} as never }),
+    unloadModel: async () => ({ ok: true, value: { ok: true } }),
     ...overrides,
   };
 }

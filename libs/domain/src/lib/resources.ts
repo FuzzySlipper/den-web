@@ -42,6 +42,16 @@ export interface ResourcesAppLine {
   readonly title: string;
 }
 
+export interface ResourcesLemonade {
+  readonly name: string;
+  readonly port: string;
+  readonly online: boolean;
+  readonly stale: boolean;
+  readonly checkedAt: string | null;
+  readonly models: readonly string[] | null;
+  readonly error: string | null;
+}
+
 export interface ResourcesNativeJob {
   readonly key: string;
   readonly app: string;
@@ -86,6 +96,7 @@ export interface ResourcesHostCard {
   readonly name: string;
   readonly role: string;
   readonly access: string;
+  readonly address: string;
   readonly note: string;
   readonly statusLabel: string;
   readonly tone: ResourcesTone;
@@ -93,6 +104,7 @@ export interface ResourcesHostCard {
   readonly ram: ResourcesMetric;
   readonly gpus: readonly ResourcesGpuLine[];
   readonly apps: readonly ResourcesAppLine[];
+  readonly lemonades: readonly ResourcesLemonade[];
   readonly appsCheckedAge: string | null;
   readonly nativeJobs: readonly ResourcesNativeJob[];
   readonly expiredCheckIns: number;
@@ -201,6 +213,7 @@ function projectHost(host: DenResourcesHost, work: readonly DenResourcesWork[], 
     name: host.name,
     role: host.role,
     access: host.access,
+    address: host.address || 'Address unknown',
     note: host.note,
     statusLabel: status.label,
     tone: status.tone,
@@ -223,7 +236,8 @@ function projectHost(host: DenResourcesHost, work: readonly DenResourcesWork[], 
       gtt: isNumber(gpu.gtt_used_bytes) ? `${formatGiB(gpu.gtt_used_bytes)} GTT · uses system RAM` : null,
       note: gpu.memory_note ?? '',
     })),
-    apps: host.apps.map(appLine),
+    apps: host.apps.filter((app) => app.kind !== 'lemonade').map(appLine),
+    lemonades: host.apps.filter((app) => app.kind === 'lemonade').map(lemonadeLine),
     appsCheckedAge: host.apps.length > 0 ? formatAge(host.apps_checked_at, now) : null,
     nativeJobs: host.apps.flatMap((app) =>
       app.jobs.map((job) => ({
@@ -264,6 +278,20 @@ function projectHost(host: DenResourcesHost, work: readonly DenResourcesWork[], 
     warnings: t.warnings ?? [],
     telemetryLabel: `${host.stale ? 'Stale · ' : ''}Telemetry ${formatAge(telemetryAt, now)}`,
     telemetryAt,
+  };
+}
+
+function lemonadeLine(app: DenResourcesApp): ResourcesLemonade {
+  let port = 'unknown';
+  try {
+    const url = new URL(app.url);
+    port = url.port || (url.protocol === 'https:' ? '443' : '80');
+  } catch {
+    // Keep an invalid or missing server URL visible as unknown.
+  }
+  return {
+    name: app.name, port, online: app.online, stale: app.stale, checkedAt: app.checked_at,
+    models: app.lemonade?.models ?? null, error: app.error,
   };
 }
 
