@@ -253,6 +253,7 @@ function projectHost(host: DenResourcesHost, work: readonly DenResourcesWork[], 
     expiredCheckIns: ownWork.filter((row) => row.stale).length,
     currentWork: ownWork
       .filter((row) => isActive(row) && !row.stale)
+      .sort(runningThenNextInLine)
       .slice(0, 3)
       .map((row) => ({
         id: row.id,
@@ -395,6 +396,12 @@ function workTone(state: DenResourcesWork['state']): ResourcesTone {
     default:
       return 'muted';
   }
+}
+
+/** A card has room for a few jobs: first what runs, then who is next. */
+function runningThenNextInLine(a: DenResourcesWork, b: DenResourcesWork): number {
+  if (a.state !== b.state) return a.state === 'running' ? -1 : 1;
+  return a.state === 'queued' ? (a.created_at ?? '').localeCompare(b.created_at ?? '') : 0;
 }
 
 export function isActive(row: DenResourcesWork): boolean {

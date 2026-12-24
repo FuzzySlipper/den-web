@@ -34,6 +34,21 @@ describe('projectResourcesOverview', () => {
     expect(m5?.currentWork.map((row) => row.queuedNote)).toEqual(['', 'Starts by itself when its turn comes.']);
   });
 
+  it('shows what runs and who is next when a machine has more jobs than its card has room for', () => {
+    const queued = (id: string, created: string) => work({ id, title: id, state: 'queued', created_at: created });
+    const view = projectResourcesOverview({
+      ...state(),
+      work: [
+        queued('last', '2026-10-29T21:40:00Z'),
+        queued('third', '2026-10-29T21:30:00Z'),
+        queued('first', '2026-10-29T21:10:00Z'),
+        queued('second', '2026-10-29T21:20:00Z'),
+        work({ id: 'build', title: 'build', state: 'running' }),
+      ],
+    });
+    expect(view.hosts[0]?.currentWork.map((row) => row.title)).toEqual(['build', 'first', 'second']);
+  });
+
   it('shows an address and distinguishes loaded, empty and unreachable Lemonade servers', () => {
     const server = {
       name: 'Lemonade', kind: 'lemonade', url: 'http://192.168.1.24:13305', resources: [], online: true,
