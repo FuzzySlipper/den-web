@@ -49,7 +49,7 @@ test('the Angular development server proxies API and runtime config to web-edge'
   t.after(() => child.kill('SIGTERM'));
 
   const baseURL = `http://127.0.0.1:${devPort}`;
-  await waitForHTTP(`${baseURL}/`);
+  await waitForHTTP(`${baseURL}/`, child, () => output);
 
   const apiResponse = await fetch(`${baseURL}/api/v1/projects`);
   assert.equal(apiResponse.status, 200);
@@ -129,9 +129,11 @@ function address(server) {
   return `http://127.0.0.1:${value.port}`;
 }
 
-async function waitForHTTP(url) {
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
+// The server compiles the whole application first, which takes minutes on a
+// machine that others are building on.
+async function waitForHTTP(url, child, output) {
+  const deadline = Date.now() + 300_000;
+  while (Date.now() < deadline && child.exitCode === null) {
     try {
       const response = await fetch(url);
       if (response.ok) return;
@@ -140,7 +142,7 @@ async function waitForHTTP(url) {
     }
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  throw new Error(`development server did not become ready: ${url}`);
+  throw new Error(`development server did not become ready: ${url}\n${output()}`);
 }
 
 async function waitForFile(filePath) {
