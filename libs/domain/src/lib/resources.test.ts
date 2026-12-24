@@ -31,6 +31,7 @@ describe('projectResourcesOverview', () => {
     expect(m5?.expiredCheckIns).toBe(1);
     expect(m5?.currentWork.map((row) => row.title)).toEqual(['Generate material candidates', 'Workbench batch']);
     expect(m5?.currentWork[0]?.age).toBe('1m ago');
+    expect(m5?.currentWork.map((row) => row.queuedNote)).toEqual(['', 'Starts by itself when its turn comes.']);
   });
 
   it('shows an address and distinguishes loaded, empty and unreachable Lemonade servers', () => {
@@ -127,7 +128,7 @@ function state(): DenResourcesState {
     work: [
       work(),
       work({ id: 'w2', title: 'Old check-in', stale: true }),
-      work({ id: 'w3', title: 'Workbench batch', source: 'workbench', state: 'queued' }),
+      work({ id: 'w3', title: 'Workbench batch', source: 'workbench', state: 'queued', note: 'Starts by itself when its turn comes.' }),
       work({ id: 'w4', title: 'Finished', state: 'completed', ended_at: '2026-10-29T21:00:00Z' }),
     ],
   };

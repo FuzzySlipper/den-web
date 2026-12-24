@@ -158,6 +158,7 @@ type ResourcesDialog =
                   <div class="work-snippet">
                     <span class="pill tone-{{ work.state === 'queued' ? 'queued' : 'active' }}">{{ work.state }}</span> {{ work.title }}<br />
                     <span class="muted">{{ work.owner }} · {{ work.age }}</span>
+                    @if (work.queuedNote) { <br /><span class="muted">{{ work.queuedNote }}</span> }
                   </div>
                 }
                 @if (host.error) {

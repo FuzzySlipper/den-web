@@ -70,7 +70,7 @@ function snapshot(): Record<string, unknown> {
     work: [
       work(),
       work({ id: 'w-2', title: 'Overnight LoRA', owner: 'trainer', stale: true, updated_at: secondsAgo(4000) }),
-      work({ id: 'w-3', source: 'workbench', title: 'Workbench batch 12', owner: 'workbench', state: 'queued' }),
+      work({ id: 'w-3', source: 'workbench', title: 'Workbench batch 12', owner: 'workbench', state: 'queued', note: 'Starts by itself when its turn comes.' }),
       work({ id: 'w-4', title: 'Bake textures', state: 'completed', ended_at: secondsAgo(7200), updated_at: secondsAgo(7200) }),
     ],
   };
@@ -126,6 +126,7 @@ test('Resources sits under Admin and shows machines, measured activity and nativ
   await expect(m5).toContainText('1 expired check-in');
   await page.screenshot({ path: testInfo.outputPath('resources-top.png') });
   await expect(m5).toContainText('Generate material candidates');
+  await expect(m5).toContainText('Starts by itself when its turn comes.');
   await m5.getByText('Inspect 1 native queue job').click();
   await expect(m5).toContainText('KSampler · VAEDecode');
   await m5.getByText('Processes, containers & storage').click();

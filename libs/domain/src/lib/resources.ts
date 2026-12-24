@@ -66,6 +66,8 @@ export interface ResourcesWorkSnippet {
   readonly title: string;
   readonly owner: string;
   readonly age: string;
+  /** What a waiting job says about itself, such as that it starts by itself. */
+  readonly queuedNote: string;
 }
 
 export interface ResourcesProcessLine {
@@ -252,7 +254,14 @@ function projectHost(host: DenResourcesHost, work: readonly DenResourcesWork[], 
     currentWork: ownWork
       .filter((row) => isActive(row) && !row.stale)
       .slice(0, 3)
-      .map((row) => ({ id: row.id, state: row.state, title: row.title, owner: row.owner, age: formatAge(row.updated_at, now) })),
+      .map((row) => ({
+        id: row.id,
+        state: row.state,
+        title: row.title,
+        owner: row.owner,
+        age: formatAge(row.updated_at, now),
+        queuedNote: row.state === 'queued' ? row.note : '',
+      })),
     error: host.error,
     platform: t.platform || 'No telemetry received',
     processes: (t.processes ?? []).map((process, index) => ({
