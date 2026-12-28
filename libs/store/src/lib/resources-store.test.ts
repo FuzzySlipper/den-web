@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStorage, type ClockPort, type KeyValueStoragePort } from '@den-web/platform';
-import type { DenResourcesState, DenResult } from '@den-web/protocol';
+import type { DenResourcesHost, DenResourcesState, DenResult } from '@den-web/protocol';
 import { stateValue } from './async-state';
 import {
   createResourcesStore,
@@ -111,7 +111,7 @@ describe('ResourcesStore', () => {
         calls.push([hostId, drained]);
         return hostId === 'bad'
           ? { ok: false, error: { kind: 'not-found', message: 'host_not_found: bad', status: 404 } }
-          : { ok: true, value: { id: hostId } as never };
+          : { ok: true, value: hostFixture(hostId, drained) };
       },
     }), fakeClock().clock, memoryStorage());
     await store.drainHost('bad', true);
@@ -149,6 +149,33 @@ function work() {
   };
 }
 
+function hostFixture(id: string, drained = false): DenResourcesHost {
+  return {
+    id,
+    name: id,
+    role: 'Build worker',
+    access: `ssh ${id}`,
+    address: '192.168.1.22',
+    note: '',
+    position: 1,
+    rented: false,
+    drained,
+    router_slots_used: 0,
+    route_eligible: !drained,
+    route_skip_reason: drained ? 'drained' : '',
+    routing: { enabled: true, priority: 20, max_slots: 2, jobs: 8, capabilities: ['rust'] },
+    status: 'quiet',
+    stale: false,
+    error: null,
+    attempted_at: null,
+    sampled_at: '2026-10-29T22:00:00Z',
+    received_at: '2026-10-29T22:00:00Z',
+    telemetry: null,
+    apps: [],
+    apps_checked_at: null,
+  };
+}
+
 function transport(overrides: Partial<ResourcesTransportPort>): ResourcesTransportPort {
   return {
     state: async () => ({ ok: true, value: snapshot }),
@@ -156,7 +183,7 @@ function transport(overrides: Partial<ResourcesTransportPort>): ResourcesTranspo
     updateWork: async () => ({ ok: true, value: work() }),
     saveResource: async () => ({ ok: true, value: {} as never }),
     unloadModel: async () => ({ ok: true, value: { ok: true } }),
-    drainHost: async () => ({ ok: true, value: {} as never }),
+    drainHost: async (hostId, drained) => ({ ok: true, value: hostFixture(hostId, drained) }),
     ...overrides,
   };
 }
