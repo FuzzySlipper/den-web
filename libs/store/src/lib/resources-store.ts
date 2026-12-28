@@ -3,6 +3,7 @@ import type { ClockPort, KeyValueStoragePort } from '@den-web/platform';
 import type {
   DenResource,
   DenResourceSaveRequest,
+  DenResourcesHost,
   DenResourcesState,
   DenResourcesWork,
   DenResourcesWorkReport,
@@ -27,6 +28,7 @@ export interface ResourcesTransportPort {
   readonly updateWork: (workId: string, body?: DenResourcesWorkUpdate) => Promise<DenResult<DenResourcesWork>>;
   readonly saveResource: (body: DenResourceSaveRequest) => Promise<DenResult<DenResource>>;
   readonly unloadModel: (hostId: string, appName: string, modelName: string) => Promise<DenResult<DenResourcesUnloadResponse>>;
+  readonly drainHost: (hostId: string, drained: boolean) => Promise<DenResult<DenResourcesHost>>;
 }
 
 export const RESOURCES_REFRESH_INTERVAL_MS = 10_000;
@@ -48,6 +50,7 @@ export interface ResourcesStore {
   readonly renew: (workId: string) => Promise<void>;
   readonly checkOut: (workId: string) => Promise<void>;
   readonly unloadModel: (hostId: string, appName: string, modelName: string) => Promise<DenResult<DenResourcesUnloadResponse>>;
+  readonly drainHost: (hostId: string, drained: boolean) => Promise<DenResult<DenResourcesHost>>;
   /** Saves a resource and confirms its lifecycle as `owner`. */
   readonly saveResource: (body: DenResourceSaveRequest, owner: string) => Promise<DenResult<DenResource>>;
   /** Records actual use of a resource today as `owner`. */
@@ -163,6 +166,14 @@ export function createResourcesStore(
         return result;
       }
       return afterWrite(result, `Unload completed for ${modelName}. Model status refreshes with the next poll.`);
+    },
+    drainHost: async (hostId, drained) => {
+      const result = await transport.drainHost(hostId, drained);
+      if (!result.ok) {
+        notice.set(`Could not ${drained ? 'drain' : 'resume'} ${hostId}: ${result.error.message}`);
+        return result;
+      }
+      return afterWrite(result, drained ? `Routing drained on ${hostId}.` : `Routing resumed on ${hostId}.`);
     },
     saveResource: async (body, name) => {
       const result = await transport.saveResource({ ...body, confirm: true, owner: name.trim() });

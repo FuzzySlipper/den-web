@@ -102,6 +102,29 @@ describe('ResourcesStore', () => {
     expect(calls).toEqual([['den-m5', 'Lemonade', 'broken'], ['den-m5', 'Lemonade', 'model-a']]);
   });
 
+  it('drains and resumes routing on a host and reports failures', async () => {
+    let reads = 0;
+    const calls: Array<[string, boolean]> = [];
+    const store = createResourcesStore(transport({
+      state: async () => { reads += 1; return { ok: true, value: snapshot }; },
+      drainHost: async (hostId, drained) => {
+        calls.push([hostId, drained]);
+        return hostId === 'bad'
+          ? { ok: false, error: { kind: 'not-found', message: 'host_not_found: bad', status: 404 } }
+          : { ok: true, value: { id: hostId } as never };
+      },
+    }), fakeClock().clock, memoryStorage());
+    await store.drainHost('bad', true);
+    expect(store.notice()).toContain('Could not drain bad');
+    expect(reads).toBe(0);
+    await store.drainHost('den-k8', true);
+    expect(store.notice()).toBe('Routing drained on den-k8.');
+    await store.drainHost('den-k8', false);
+    expect(store.notice()).toBe('Routing resumed on den-k8.');
+    expect(reads).toBe(2);
+    expect(calls).toEqual([['bad', true], ['den-k8', true], ['den-k8', false]]);
+  });
+
   it('renews with an empty body, checks out as completed, and reports failures', async () => {
     const calls: unknown[] = [];
     const store = createResourcesStore(transport({
@@ -133,6 +156,7 @@ function transport(overrides: Partial<ResourcesTransportPort>): ResourcesTranspo
     updateWork: async () => ({ ok: true, value: work() }),
     saveResource: async () => ({ ok: true, value: {} as never }),
     unloadModel: async () => ({ ok: true, value: { ok: true } }),
+    drainHost: async () => ({ ok: true, value: {} as never }),
     ...overrides,
   };
 }

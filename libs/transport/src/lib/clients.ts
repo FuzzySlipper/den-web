@@ -13,6 +13,7 @@ import type {
   DenOpsSummary,
   DenResource,
   DenResourceSaveRequest,
+  DenResourcesHost,
   DenResourcesState,
   DenResourcesWork,
   DenResourcesWorkReport,
@@ -1183,6 +1184,11 @@ export class ResourcesTransport {
   unloadModel(hostId: string, appName: string, modelName: string): Promise<DenResult<DenResourcesUnloadResponse>> {
     const path = `/resources/hosts/${encodeURIComponent(hostId)}/apps/${encodeURIComponent(appName)}/unload`;
     return this.http.json(joinUrl(this.config.servicesApiBase, path), { method: 'POST', body: { model_name: modelName } });
+  }
+
+  drainHost(hostId: string, drained: boolean): Promise<DenResult<DenResourcesHost>> {
+    const path = `/resources/hosts/${encodeURIComponent(hostId)}/drain`;
+    return this.http.json(joinUrl(this.config.servicesApiBase, path), { method: 'POST', body: { drained } });
   }
 
   saveResource(body: DenResourceSaveRequest): Promise<DenResult<DenResource>> {

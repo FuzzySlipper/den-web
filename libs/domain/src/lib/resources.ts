@@ -93,6 +93,15 @@ export interface ResourcesDiskLine {
   readonly space: string;
 }
 
+export interface ResourcesRoutingSummary {
+  readonly priority: number;
+  readonly slotsLabel: string;
+  readonly drained: boolean;
+  readonly eligible: boolean;
+  readonly skipReason: string | null;
+  readonly tone: ResourcesTone;
+}
+
 export interface ResourcesHostCard {
   readonly id: string;
   readonly name: string;
@@ -100,6 +109,8 @@ export interface ResourcesHostCard {
   readonly access: string;
   readonly address: string;
   readonly note: string;
+  readonly rented: boolean;
+  readonly routing: ResourcesRoutingSummary | null;
   readonly statusLabel: string;
   readonly tone: ResourcesTone;
   readonly cpu: ResourcesMetric;
@@ -217,6 +228,8 @@ function projectHost(host: DenResourcesHost, work: readonly DenResourcesWork[], 
     access: host.access,
     address: host.address || 'Address unknown',
     note: host.note,
+    rented: Boolean(host.rented),
+    routing: projectRouting(host),
     statusLabel: status.label,
     tone: status.tone,
     cpu: {
@@ -434,4 +447,22 @@ function barFill(value: number | null | undefined): number {
 
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+function projectRouting(host: DenResourcesHost): ResourcesRoutingSummary | null {
+  const routing = host.routing;
+  if (!routing || !routing.enabled) return null;
+  const drained = Boolean(host.drained);
+  const used = isNumber(host.router_slots_used) ? host.router_slots_used : 0;
+  const eligible = Boolean(host.route_eligible) && !drained;
+  const skipReason = host.route_skip_reason ? host.route_skip_reason : null;
+  const tone: ResourcesTone = drained ? 'warning' : eligible ? 'ok' : 'muted';
+  return {
+    priority: routing.priority,
+    slotsLabel: `${used}/${routing.max_slots} slots`,
+    drained,
+    eligible,
+    skipReason,
+    tone,
+  };
 }

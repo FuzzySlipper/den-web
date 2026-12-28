@@ -92,6 +92,24 @@ type ResourcesDialog =
                 </div>
                 @if (host.role) { <p class="host-role">{{ host.role }}</p> }
                 <p class="host-address" data-testid="resources-host-address">IP · {{ host.address }}</p>
+                @if (host.routing; as pool) {
+                  <div class="app-line" data-testid="resources-host-routing">
+                    <span class="pill tone-{{ pool.tone }}">
+                      Pool #{{ pool.priority }} · {{ pool.drained ? 'Drained' : pool.slotsLabel }}
+                    </span>
+                    <button
+                      type="button"
+                      [disabled]="busyDrain() === host.id"
+                      [attr.aria-label]="(pool.drained ? 'Resume routing on ' : 'Drain routing on ') + host.name"
+                      (click)="toggleDrain(host.id, !pool.drained)"
+                    >
+                      {{ pool.drained ? 'Resume' : 'Drain' }}
+                    </button>
+                  </div>
+                  @if (!pool.drained && !pool.eligible && pool.skipReason) {
+                    <p class="host-note">Router skip · {{ pool.skipReason }}</p>
+                  }
+                }
                 <div class="metrics">
                   @for (metric of [host.cpu, host.ram]; track metric.label) {
                     <div class="metric">
@@ -379,6 +397,7 @@ export class ResourcesPanelComponent implements OnInit, OnDestroy {
   protected readonly dialog = signal<ResourcesDialog | null>(null);
   protected readonly busyWork = signal<string | null>(null);
   protected readonly busyModel = signal<string | null>(null);
+  protected readonly busyDrain = signal<string | null>(null);
   private readonly pendingUnloads = signal<ReadonlyMap<string, string | null>>(new Map());
 
   protected readonly loading = computed(() => this.store.state().kind === 'loading');
@@ -491,6 +510,15 @@ export class ResourcesPanelComponent implements OnInit, OnDestroy {
       }
     } finally {
       this.busyModel.set(null);
+    }
+  }
+
+  protected async toggleDrain(host: string, drained: boolean): Promise<void> {
+    this.busyDrain.set(host);
+    try {
+      await this.store.drainHost(host, drained);
+    } finally {
+      this.busyDrain.set(null);
     }
   }
 

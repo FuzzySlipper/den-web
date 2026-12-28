@@ -770,6 +770,14 @@ export interface DenResourcesApp {
   readonly stale: boolean;
 }
 
+export interface DenResourcesHostRouting {
+  readonly enabled: boolean;
+  readonly priority: number;
+  readonly max_slots: number;
+  readonly jobs: number;
+  readonly capabilities: readonly string[];
+}
+
 export interface DenResourcesHost {
   readonly id: string;
   readonly name: string;
@@ -778,6 +786,12 @@ export interface DenResourcesHost {
   readonly address?: string;
   readonly note: string;
   readonly position: number;
+  readonly rented?: boolean;
+  readonly routing?: DenResourcesHostRouting | null;
+  readonly drained?: boolean;
+  readonly router_slots_used?: number;
+  readonly route_eligible?: boolean;
+  readonly route_skip_reason?: string;
   readonly status: DenResourcesHostStatus;
   readonly stale: boolean;
   readonly error: string | null;

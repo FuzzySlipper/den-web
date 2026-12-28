@@ -23,6 +23,7 @@ describe('Resources transport', () => {
     expect((await resources.reportWork({ host: 'den-m5', title: 'Generate', owner: 'me', ttl_seconds: 180 })).ok).toBe(true);
     expect(await resources.updateWork('6f0c/a', { state: 'completed' })).toEqual({ ok: false, error: { kind: 'network', message: 'Failed to fetch' } });
     expect((await resources.unloadModel('den-m5', 'Lemonade', 'model-a')).ok).toBe(true);
+    expect((await resources.drainHost('den-k8', true)).ok).toBe(true);
     const saved = await resources.saveResource({ id: 'm5-new', touch: true, owner: 'me' });
     expect(saved.ok).toBe(false);
     if (!saved.ok) expect(saved.error.message).toContain('validation_failed: host is required');
@@ -32,6 +33,7 @@ describe('Resources transport', () => {
       { url: '/api/v1/resources/work', method: 'POST', body: { host: 'den-m5', title: 'Generate', owner: 'me', ttl_seconds: 180 } },
       { url: '/api/v1/resources/work/6f0c%2Fa', method: 'POST', body: { state: 'completed' } },
       { url: '/api/v1/resources/hosts/den-m5/apps/Lemonade/unload', method: 'POST', body: { model_name: 'model-a' } },
+      { url: '/api/v1/resources/hosts/den-k8/drain', method: 'POST', body: { drained: true } },
       { url: '/api/v1/resources/directory', method: 'POST', body: { id: 'm5-new', touch: true, owner: 'me' } },
     ]);
   });
